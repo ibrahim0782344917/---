@@ -1,0 +1,35 @@
+name: Al-Ani courier privacy SQL QA (synthetic only)
+on:
+  push:
+    branches: [work/alani-courier-contact-notices-20261201]
+    paths:
+      - 'docs/ALANI_COURIER_CONTACT_NOTICES_QA.sql'
+      - 'tests/alani_courier_contact_*.sql'
+      - '.github/workflows/alani-courier-contact-qa.yml'
+permissions:
+  contents: read
+jobs:
+  sql-qa:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: courierqa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run synthetic fixture and privacy checks
+        env:
+          PGPASSWORD: synthetic-ci-only
+        run: |
+          psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f tests/alani_courier_contact_fixture.sql
+          psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f docs/ALANI_COURIER_CONTACT_NOTICES_QA.sql
+          psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f tests/alani_courier_contact_checks.sql

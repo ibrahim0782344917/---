@@ -325,6 +325,7 @@ class _LiveCartPageState extends State<LiveCartPage> {
             maxLength: 25,
             decoration: const InputDecoration(
               labelText: 'رقم الهاتف للتوصيل', border: OutlineInputBorder())),
+            const Text('رقمك مخصص لتنسيق التسليم، وقد يراه المندوب المعيّن أثناء التوصيل فقط للاتصال أو واتساب.',style:TextStyle(fontSize:12)),
           const SizedBox(height: 9),
           TextField(
             controller: _notes, maxLength: 400, maxLines: 2,

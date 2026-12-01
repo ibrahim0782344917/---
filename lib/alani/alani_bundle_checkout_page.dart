@@ -73,6 +73,7 @@ class _AlAniBundleCheckoutPageState extends State<AlAniBundleCheckoutPage>{
       else ...[
         TextFormField(controller:_address,readOnly:_pending!=null||_busy,decoration:const InputDecoration(labelText:'عنوان التوصيل'),validator:(v)=>(v?.trim().length??0)>=8&&(v?.trim().length??0)<=300?null:'العنوان 8–300 حرف'),
         TextFormField(controller:_phone,readOnly:_pending!=null||_busy,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'هاتف التوصيل'),validator:(v)=>(v?.trim().length??0)>=8&&(v?.trim().length??0)<=25?null:'الهاتف 8–25 حرف'),
+            const Text('رقمك مخصص لتنسيق التسليم، وقد يراه المندوب المعيّن أثناء التوصيل فقط للاتصال أو واتساب.',style:TextStyle(fontSize:12)),
         TextFormField(controller:_notes,readOnly:_pending!=null||_busy,maxLength:400,decoration:const InputDecoration(labelText:'ملاحظات')),
         FilledButton(onPressed:_busy||!_allowed?null:_submit,child:Text(_pending==null?'تأكيد شراء تجريبي':'إعادة المحاولة نفسها')),
       ],
