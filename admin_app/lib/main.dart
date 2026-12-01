@@ -664,8 +664,10 @@ class _AdminHomeState extends State<AdminHome> {
               SelectableText(details(row)),
               if (section == 'orders')
                 TextButton.icon(
-                  onPressed: () => AdminProDialogs.showOrder(
-                    context, row['id'].toString()),
+                  onPressed: () async {
+                    await AdminProDialogs.showOrder(context, row['id'].toString());
+                    if (mounted && section == 'orders') await load();
+                  },
                   icon: const Icon(Icons.receipt_long),
                   label: const Text('تفاصيل الطلب والمنتجات وسجل الحالة')),
               if (section == 'products' &&

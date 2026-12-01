@@ -142,58 +142,101 @@ class AdminProDialogs {
   }
 
   static Future<void> showOrder(BuildContext context, String id) async {
-    try {
-      final data = await AdminApi.orderDetail(id);
-      if (!context.mounted) return;
-      final order = Map<String, dynamic>.from(data['order'] as Map);
-      final products = data['items'] as List<dynamic>? ?? [];
-      final history = data['history'] as List<dynamic>? ?? [];
-      await showModalBottomSheet<void>(
-        context: context, isScrollControlled: true, showDragHandle: true,
-        builder: (sheet) => SafeArea(child: FractionallySizedBox(
-          heightFactor: 0.82,
-          child: ListView(padding: const EdgeInsets.all(22), children: [
-            const Text('تفاصيل الطلب', style: TextStyle(
-              fontWeight: FontWeight.w900, fontSize: 22)),
-            const SizedBox(height: 12),
-            SelectableText('الرقم: ' + id),
-            Text('الحالة: ' + (order['status'] ?? '—').toString()),
-            Text('الإجمالي: ' + (order['total_iqd'] ?? 0).toString() + ' د.ع'),
-            SelectableText('العنوان: ' +
-                (order['delivery_address'] ?? '').toString()),
-            SelectableText('الهاتف: ' +
-                (order['phone'] ?? '').toString()),
-            if ((order['notes'] ?? '').toString().isNotEmpty)
-              Text('الملاحظات: ' + order['notes'].toString()),
-            const Divider(),
-            const Text('محتويات الطلب', style: TextStyle(
-              fontWeight: FontWeight.bold, fontSize: 17)),
-            if (products.isEmpty) const Text('لا توجد عناصر مسجّلة لهذا الطلب.'),
-            for (final item in products)
-              ListTile(
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (_) => AdminOrderDetailPanel(orderId: id),
+    );
+  }
+}
+
+String adminOrderStatusLabel(Object? value) => switch (value) {
+  'placed' => 'بانتظار قبول المتجر',
+  'accepted' => 'قبله المتجر',
+  'preparing' => 'قيد التجهيز',
+  'ready' => 'جاهز للتسليم',
+  'out_for_delivery' => 'خرج للتوصيل',
+  'delivered' => 'تم التسليم',
+  'cancelled' => 'ملغي',
+  'rejected' => 'مرفوض من المتجر',
+  _ => 'حالة غير معروفة',
+};
+
+/// Fresh read-only server snapshot on open and every explicit refresh.
+class AdminOrderDetailPanel extends StatefulWidget {
+  const AdminOrderDetailPanel({super.key, required this.orderId, this.loader});
+  final String orderId;
+  final Future<Map<String, dynamic>> Function(String)? loader;
+  @override
+  State<AdminOrderDetailPanel> createState() => _AdminOrderDetailPanelState();
+}
+class _AdminOrderDetailPanelState extends State<AdminOrderDetailPanel> {
+  late Future<Map<String, dynamic>> _detail;
+  Future<Map<String, dynamic>> _load() async =>
+    (widget.loader ?? AdminApi.orderDetail)(widget.orderId);
+  @override
+  void initState() { super.initState(); _detail = _load(); }
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    final next = _load();
+    setState(() { _detail = next; });
+    try { await next; } catch (_) { /* FutureBuilder renders error. */ }
+  }
+  @override
+  Widget build(BuildContext context) => SafeArea(child: FractionallySizedBox(
+    heightFactor: 0.82,
+    child: Column(children: [
+      ListTile(title: const Text('تفاصيل الطلب'),
+        subtitle: Text(widget.orderId),
+        trailing: IconButton(tooltip: 'تحديث حالة الطلب',
+          onPressed: _refresh, icon: const Icon(Icons.refresh))),
+      Expanded(child: FutureBuilder<Map<String, dynamic>>(
+        future: _detail,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return Center(child: TextButton.icon(onPressed: _refresh,
+              icon: const Icon(Icons.refresh),
+              label: const Text('تعذر التحقق من الحالة الحالية — إعادة المحاولة')));
+          }
+          final data = snapshot.data!;
+          final order = Map<String, dynamic>.from(data['order'] as Map);
+          final products = data['items'] as List<dynamic>? ?? [];
+          final history = data['history'] as List<dynamic>? ?? [];
+          return RefreshIndicator(onRefresh: _refresh, child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(22), children: [
+              Text('الحالة: ' + adminOrderStatusLabel(order['status'])),
+              Text('الإجمالي: ' + (order['total_iqd'] ?? 0).toString() + ' د.ع'),
+              if (order['delivery_fee_iqd'] != null)
+                Text('رسوم التوصيل: ' + order['delivery_fee_iqd'].toString() + ' د.ع'),
+              if (order['payment_method'] == 'cash_on_delivery')
+                const Text('الدفع عند الاستلام — ليس إثبات دفع'),
+              if (order['delivered_at'] != null)
+                Text('وقت التسليم: ' + AdminProDialogs.date(order['delivered_at'])),
+              SelectableText('العنوان: ' + (order['delivery_address'] ?? '').toString()),
+              SelectableText('الهاتف: ' + (order['phone'] ?? '').toString()),
+              if ((order['notes'] ?? '').toString().isNotEmpty)
+                Text('الملاحظات: ' + order['notes'].toString()),
+              const Divider(),
+              const Text('محتويات الطلب', style: TextStyle(fontWeight: FontWeight.bold)),
+              if (products.isEmpty) const Text('لا توجد عناصر مسجّلة لهذا الطلب.'),
+              for (final item in products) ListTile(
                 title: Text((item as Map)['product_name']?.toString() ?? ''),
                 subtitle: Text('الكمية: ' + item['quantity'].toString()),
-                trailing: Text(item['line_total_iqd'].toString() + ' د.ع'),
-              ),
-            const Divider(),
-            const Text('سجل انتقالات الحالة', style: TextStyle(
-              fontWeight: FontWeight.bold, fontSize: 17)),
-            if (history.isEmpty)
-              const Text('لم تُسجّل انتقالات بعد.'),
-            for (final event in history)
-              ListTile(
+                trailing: Text(item['line_total_iqd'].toString() + ' د.ع')),
+              const Divider(),
+              const Text('سجل انتقالات الحالة', style: TextStyle(fontWeight: FontWeight.bold)),
+              if (history.isEmpty) const Text('لم تُسجّل انتقالات بعد.'),
+              for (final event in history) ListTile(
                 leading: const Icon(Icons.history),
-                title: Text((event as Map)['new_status']?.toString() ?? ''),
-                subtitle: Text(date(event['changed_at'])),
-              ),
-          ]),
-        )),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تعذر فتح تفاصيل الطلب: ' + e.toString())));
-      }
-    }
-  }
+                title: Text(adminOrderStatusLabel((event as Map)['new_status'])),
+                subtitle: Text(AdminProDialogs.date(event['changed_at']))),
+            ],
+          ));
+        },
+      )),
+    ]),
+  ));
 }

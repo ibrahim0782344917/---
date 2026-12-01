@@ -72,16 +72,28 @@ class _OrderTimelinePageState extends State<OrderTimelinePage> {
       .eq('id', widget.orderId).single();
   }
 
+  bool _refreshing = false;
   Future<void> _refresh() async {
+    if (!mounted || _refreshing) return;
     setState(() {
+      _refreshing = true;
       _load();
     });
-    await Future.wait<dynamic>([_items, _events, _statusFuture]);
+    try {
+      await Future.wait<dynamic>([_items, _events, _statusFuture]);
+    } catch (_) {
+      // Each FutureBuilder renders its own error and retry controls.
+    } finally {
+      if (mounted) setState(() { _refreshing = false; });
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('تفاصيل الطلب')),
+    appBar: AppBar(title: const Text('تفاصيل الطلب'), actions: [
+      IconButton(tooltip: 'تحديث حالة الطلب', icon: const Icon(Icons.refresh),
+        onPressed: _refreshing ? null : _refresh),
+    ]),
     body: RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
@@ -96,7 +108,18 @@ class _OrderTimelinePageState extends State<OrderTimelinePage> {
           FutureBuilder<Map<String, dynamic>>(
             future: _statusFuture,
             builder: (context, snap) {
-              final liveStatus = snap.data?['status']?.toString() ?? widget.status;
+              if (snap.connectionState != ConnectionState.done) {
+                return const LinearProgressIndicator();
+              }
+              if (snap.hasError || !snap.hasData) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('آخر حالة معروفة: ' + _statusLabel(widget.status)),
+                  const Text('تعذر التحقق من الحالة الحالية من الخادم.'),
+                  TextButton.icon(onPressed: _refreshing ? null : _refresh,
+                    icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+                ]);
+              }
+              final liveStatus = snap.data?['status']?.toString() ?? '';
               final fee = (snap.data?['delivery_fee_iqd'] as num?)?.toInt();
               final deliveredAt = snap.data?['delivered_at']?.toString();
               return Column(crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +216,7 @@ class _OrderTimelinePageState extends State<OrderTimelinePage> {
                     title: Text(_statusLabel(
                       event['new_status'] as String? ?? '')),
                     subtitle: Text(
-                      event['changed_at']?.toString() ?? '',
+                      DateTime.tryParse(event['changed_at']?.toString() ?? '')?.toLocal().toString().split('.').first ?? '',
                       style: const TextStyle(fontSize: 11),
                     ),
                   ),
@@ -204,7 +227,7 @@ class _OrderTimelinePageState extends State<OrderTimelinePage> {
           const Text(
             'الحالات المعروضة تُحدّث من الخادم. إثبات التسليم برمز '
             'الزبون لا يثبت تحصيل المال النقدي. '
-            'اختبار التوصيل الجديد مفعّل فقط في بيئة TEST.',
+            'تُراجع أي تسوية مالية بصورة منفصلة.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54, fontSize: 12)),
         ],
