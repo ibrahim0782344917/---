@@ -1,23 +1,13 @@
 name: Al-Ani merchant private LIVE order pilot (NO PLAY PUBLISH)
 on:
   push:
-    branches: [release/alani-production-candidate-20261126]
-    paths:
-      - '.github/workflows/alani-merchant-live-pilot.yml'
-      - 'merchant_app/lib/reports/merchant_reports.dart'
-      - 'merchant_app/lib/main.dart'
-      - 'merchant_app/lib/navigation/merchant_shell.dart'
-      - 'merchant_app/lib/commerce/order_timeline_page.dart'
-      - 'merchant_app/lib/merchant/merchant_dashboard.dart'
-      - 'merchant_app/test/merchant_navigation_order_regression_test.dart'
-      - 'merchant_app/lib/profile/shitreed_profile_page.dart'
-      - 'merchant_app/test/live_order_report_test.dart'
+    branches: [work/alani-courier-contact-notices-20261201]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   merchant-live-pilot:
-    if: github.ref == 'refs/heads/release/alani-production-candidate-20261126'
+    if: github.ref == 'refs/heads/work/alani-courier-contact-notices-20261201'
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     defaults:
@@ -36,7 +26,7 @@ jobs:
       - name: Prepare separate merchant live pilot
         run: |
           flutter create --org com.ibrahimalani --project-name shitreed_merchant --platforms android .
-          python3 scripts/configure_android.py
+          ALANI_COURIER_GPS_PRODUCTION_BUILD=true python3 scripts/configure_android.py
           python3 ../scripts/configure_alani_icon.py . merchant
           python3 scripts/use_runner_ndk.py
           python3 - <<'PY'
@@ -47,7 +37,7 @@ jobs:
           old = 'applicationId = "com.ibrahimalani.shitreed_merchant"'
           if s.count(old) != 1:
               raise SystemExit('Unexpected applicationId')
-          p.write_text(s.replace(old, 'applicationId = "com.ibrahimalani.shitreed_merchant.livepilot"'))
+          p.write_text(s.replace(old, 'applicationId = "com.ibrahimalani.shitreed_merchant.courierqa"'))
           p = Path('android/app/src/main/AndroidManifest.xml')
           ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
           t = ET.parse(p)
@@ -88,12 +78,14 @@ jobs:
           set -euo pipefail
           AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           BADGING=$("$AAPT" dump badging build/app/outputs/flutter-apk/app-debug.apk)
-          printf '%s\n' "$BADGING" | grep -F "package: name='com.ibrahimalani.shitreed_merchant.livepilot'"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.ibrahimalani.shitreed_merchant.courierqa'"
+          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-debug.apk | grep -F android.permission.ACCESS_COARSE_LOCATION
+          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-debug.apk | grep -F android.permission.ACCESS_FINE_LOCATION
           TARGET=$(printf '%s\n' "$BADGING" | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)
           test -n "$TARGET" && test "$TARGET" -ge 36
       - uses: actions/upload-artifact@v4
         with:
-          name: AlAni-Merchant-LIVE-ORDERS-PRIVATE-PILOT-APK
+          name: AlAni-Merchant-COURIER-QA-APK
           path: merchant_app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
           if-no-files-found: error

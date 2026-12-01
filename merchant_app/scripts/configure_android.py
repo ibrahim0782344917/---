@@ -18,7 +18,8 @@ permissions = {item.get(name_attr) for item in root.findall("uses-permission")}
 internet = "android.permission.INTERNET"
 if internet not in permissions:
     root.insert(0, ET.Element("uses-permission", {name_attr: internet}))
-if os.environ.get("ALANI_COURIER_GPS_TEST_BUILD") == "true":
+if (os.environ.get("ALANI_COURIER_GPS_TEST_BUILD") == "true" or
+        os.environ.get("ALANI_COURIER_GPS_PRODUCTION_BUILD") == "true"):
     for permission in ("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"):
         if permission not in permissions:
             root.insert(0, ET.Element("uses-permission", {name_attr: permission}))

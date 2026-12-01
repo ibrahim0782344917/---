@@ -130,8 +130,8 @@ class _AlAniOrderNotificationsPageState extends State<AlAniOrderNotificationsPag
         if(rows.isEmpty)const AlAniEmptyState(icon:Icons.notifications_off_outlined,message:'لا توجد إشعارات طلبات.'),
         for(final row in rows) Card(child:ListTile(
           leading:Icon(row['is_read']==true?Icons.notifications_none:Icons.notifications_active),
-          title:Text(_label(row['new_status'])),
-          subtitle:Text('طلب ${row['order_id']}\n${row['changed_at']}'),
+          title:Text(row['message']?.toString() ?? _label(row['new_status'])),
+          subtitle:Text('طلب #${row['order_id'].toString().split('-').first} • ${DateTime.tryParse(row['changed_at'].toString())?.toLocal().toString().split('.').first ?? ''}'),
           trailing:row['is_read']==true?const Icon(Icons.done):TextButton(
             onPressed:_busy?null:()=>_read(row['event_id'] as String),child:const Text('قراءة')))),
       ]);

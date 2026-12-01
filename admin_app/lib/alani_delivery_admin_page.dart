@@ -1,4 +1,5 @@
 import 'alani_cod_page.dart';
+import 'alani_delivery_messages_page.dart';
 import 'alani_evidence_page.dart';
 import 'package:flutter/material.dart';
 import 'package:shitreed_admin/admin_api.dart';
@@ -160,6 +161,9 @@ class _AlAniDeliveryAdminPageState extends State<AlAniDeliveryAdminPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('إدارة التوصيل — العاني'),
       actions: [
+        if (AlAniDeliveryMessagesPage.enabled)
+          IconButton(tooltip: 'رسائل التوصيل', icon: const Icon(Icons.message_outlined),
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const AlAniDeliveryMessagesPage()))),
         if (AlAniCodPage.enabled)
           IconButton(
             tooltip: 'تقارير التحصيل التجريبي',

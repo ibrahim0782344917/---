@@ -34,17 +34,23 @@ class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> wit
     try{
       final consent=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('مشاركة موقع التوصيل'),
-        content:const Text('سيُرسل موقعك التقريبي لصاحب هذا الطلب فقط أثناء التوصيل، كل 15 ثانية ما دامت هذه الشاشة مفتوحة. لا تشارك إلا طلباً واحداً في كل مرة. تستطيع إيقاف المشاركة في أي وقت. لا تعمل في الخلفية.'),
+        content:const Text('موقعك التقريبي لصاحب الطلب فقط، كل 15 ثانية أثناء فتح الشاشة. يمكنك إيقاف المشاركة؛ لا مشاركة بالخلفية أو حفظ للمسار.'),
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('رفض')),
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('أوافق')),
         ],
       ));
       if(consent!=true || !mounted)return;
-      if(!await Geolocator.isLocationServiceEnabled())throw StateError('GPS_DISABLED');
+      if(!await Geolocator.isLocationServiceEnabled()){
+        if(mounted)setState(()=>_message='شغّل خدمة الموقع من إعدادات الهاتف ثم أعد المحاولة.');
+        return;
+      }
       var permission=await Geolocator.checkPermission();
       if(permission==LocationPermission.denied)permission=await Geolocator.requestPermission();
-      if(permission!=LocationPermission.whileInUse && permission!=LocationPermission.always)throw StateError('GPS_PERMISSION');
+      if(permission!=LocationPermission.whileInUse && permission!=LocationPermission.always){
+        if(mounted)setState(()=>_message=permission==LocationPermission.deniedForever?'اسمح بالموقع من إعدادات التطبيق.':'يلزم السماح بالموقع أثناء الاستخدام.');
+        return;
+      }
       if(!mounted || !_foreground)return;
       _actor=_db.auth.currentUser?.id;
       if(_actor==null)throw StateError('LOGIN_REQUIRED');
@@ -102,9 +108,13 @@ class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> wit
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('مشاركة موقع التوصيل')),
     body:ListView(padding:const EdgeInsets.all(20),children:[
-      const Text('مشاركة اختيارية لصاحب الطلب فقط. لا يتم حفظ سجل مسار، ويُحجب الموقع بعد انتهاء التوصيل.'),
+      const Text('موقعك لصاحب الطلب فقط أثناء التوصيل.'),
       const SizedBox(height:16),Text(_message),
       if(_sharing) FilledButton(onPressed:()=>_stop(),child:const Text('إيقاف المشاركة'))
-      else FilledButton(onPressed:!AlAniCourierLocationPage.enabled || _starting || _stopping?null:_start,child:const Text('مشاركة موقعي')),
+      else ...[
+        FilledButton(onPressed:!AlAniCourierLocationPage.enabled || _starting || _stopping?null:_start,child:const Text('مشاركة موقعي')),
+        TextButton(onPressed: _starting ? null : () async { await Geolocator.openLocationSettings(); },child:const Text('إعدادات الموقع')),
+        TextButton(onPressed: _starting ? null : () async { await Geolocator.openAppSettings(); },child:const Text('صلاحيات التطبيق')),
+      ],
     ]));
 }

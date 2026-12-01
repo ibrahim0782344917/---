@@ -1,4 +1,5 @@
 import 'alani_cod_page.dart';
+import 'alani_courier_contact.dart';
 import 'alani_courier_location_page.dart';
 import 'alani_evidence_page.dart';
 import 'package:flutter/material.dart';
@@ -452,7 +453,7 @@ class _AlAniCourierTasksPageState extends State<AlAniCourierTasksPage> {
         IconButton(onPressed: _reload,
         tooltip: 'تحديث', icon: const Icon(Icons.refresh))]),
     body: !AlAniDeliveryFeature.enabled
-        ? const Center(child: Text('التوصيل التجريبي غير مفعّل.'))
+        ? const Center(child: Text('التوصيل غير متاح.'))
         : FutureBuilder<List<Map<String, dynamic>>>(
             future: _tasks,
             builder: (context, snapshot) {
@@ -467,11 +468,10 @@ class _AlAniCourierTasksPageState extends State<AlAniCourierTasksPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    const Text('طلباتك المعيّنة فقط',
+                    const Text('طلبات التوصيل',
                       style: TextStyle(fontSize: 21,
                           fontWeight: FontWeight.w900)),
-                    const Text('يمكنك رؤية عنوان التوصيل فقط للطلبات '
-                        'المسندة لحسابك. لا تظهر أرقام هواتف الزبائن.'),
+                    const Text('طلباتك المسندة فقط. استخدم بيانات التواصل للتسليم.'),
                     const SizedBox(height: 12),
                     if (tasks.isEmpty) const ListTile(
                       title: Text('لا توجد مهام توصيل مسندة لك حالياً.')),
@@ -491,15 +491,17 @@ class _AlAniCourierTasksPageState extends State<AlAniCourierTasksPage> {
                             Text('أجرة التوصيل ضمن المجموع: '
                                 '${task['delivery_fee_iqd']} د.ع'),
                             const SizedBox(height: 8),
+                            if (AlAniCourierContact.enabled && task['picked_up_at'] != null)
+                              AlAniCourierContact(orderId: task['order_id'].toString(), key: ValueKey(task['order_id'])),
                             if (AlAniCourierLocationPage.enabled && task['picked_up_at'] != null)
                               OutlinedButton.icon(
                                 onPressed: _busy ? null : () => Navigator.of(context).push<void>(
                                   MaterialPageRoute(builder: (_) => AlAniCourierLocationPage(orderId:task['order_id'].toString()))),
                                 icon: const Icon(Icons.location_on_outlined),
-                                label: const Text('مشاركة موقع التوصيل'),
+                                label: const Text('مشاركة الموقع'),
                               ),
                             if (AlAniEvidence.enabled && task['picked_up_at'] != null)
-                              OutlinedButton.icon(onPressed:_busy?null:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>AlAniEvidencePage(kind:'delivery',id:task['order_id'].toString(),allowUpload:true))),icon:const Icon(Icons.camera_alt_outlined),label:const Text('صورة التسليم الخاصة')),
+                              OutlinedButton.icon(onPressed:_busy?null:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>AlAniEvidencePage(kind:'delivery',id:task['order_id'].toString(),allowUpload:true))),icon:const Icon(Icons.camera_alt_outlined),label:const Text('صورة التسليم')),
                             task['picked_up_at'] == null
                                 ? FilledButton.icon(
                                     onPressed: _busy ? null :
@@ -511,7 +513,7 @@ class _AlAniCourierTasksPageState extends State<AlAniCourierTasksPage> {
                                     onPressed: _busy ? null :
                                         () => _complete(task['order_id'].toString()),
                                     icon: const Icon(Icons.verified_outlined),
-                                    label: const Text('تأكيد تسليم برمز الزبون'),
+                                    label: const Text('تأكيد التسليم'),
                                   ),
                           ],
                         ),

@@ -1,30 +1,13 @@
 name: Al-Ani customer private LIVE COD phone pilot (NO PLAY PUBLISH)
 on:
   push:
-    branches: [release/alani-production-candidate-20261126]
-    paths:
-      - '.github/workflows/alani-customer-live-pilot.yml'
-      - 'lib/alani/alani_shop.dart'
-      - 'lib/alani/alani_pages.dart'
-      - 'test/alani_shop_navigation_test.dart'
-      - 'test/alani_shop_test.dart'
-      - 'test/alani_premium_widgets_test.dart'
-      - 'test/widget_test.dart'
-      - 'lib/alani/alani_premium_widgets.dart'
-      - 'lib/alani/alani_product.dart'
-      - 'lib/alani/alani_cart.dart'
-      - 'lib/alani/alani_wallet_page.dart'
-      - 'lib/alani/alani_order_updates.dart'
-      - 'lib/profile/shitreed_profile_page.dart'
-      - 'lib/commerce/**'
-      - 'lib/alani/alani_reels.dart'
-      - 'lib/alani/alani_support_chat.dart'
+    branches: [work/alani-courier-contact-notices-20261201]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   live-pilot:
-    if: github.ref == 'refs/heads/release/alani-production-candidate-20261126'
+    if: github.ref == 'refs/heads/work/alani-courier-contact-notices-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -50,7 +33,7 @@ jobs:
           old = 'applicationId = "com.ibrahimalani.shitreed_customer"'
           if s.count(old) != 1:
               raise SystemExit('Unexpected generated applicationId')
-          p.write_text(s.replace(old, 'applicationId = "com.ibrahimalani.shitreed_customer.livepilot"'))
+          p.write_text(s.replace(old, 'applicationId = "com.ibrahimalani.shitreed_customer.courierqa"'))
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
           old = 'android:label="السيد إبراهيم العاني"'
@@ -95,12 +78,12 @@ jobs:
           set -euo pipefail
           AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           BADGING=$("$AAPT" dump badging build/app/outputs/flutter-apk/app-debug.apk)
-          printf '%s\n' "$BADGING" | grep -F "package: name='com.ibrahimalani.shitreed_customer.livepilot'"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.ibrahimalani.shitreed_customer.courierqa'"
           TARGET=$(printf '%s\n' "$BADGING" | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)
           test -n "$TARGET" && test "$TARGET" -ge 36
       - uses: actions/upload-artifact@v4
         with:
-          name: AlAni-Customer-LIVE-COD-PRIVATE-PILOT-APK
+          name: AlAni-Customer-COURIER-QA-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
           if-no-files-found: error
