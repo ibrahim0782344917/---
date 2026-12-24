@@ -1,3 +1,4 @@
+import { handleIbrahimProfile } from './ibrahim-profile.js';
 import { handleShop } from './shop-routes.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -63,6 +64,7 @@ const server=createServer(async (req,res)=>{
      return;
    }
    if(req.method!=='GET' && req.method!=='HEAD'){res.writeHead(405,{'allow':'GET, HEAD'});return res.end('Method not allowed');}
+   if (handleIbrahimProfile(req,res,pathname)) return;
    if (pathname==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end('{"ok":true,"app":"shitreed-web"}');}
    if (pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
    if (pathname==='/api/catalog') {
