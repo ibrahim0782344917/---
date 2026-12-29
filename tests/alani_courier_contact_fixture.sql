@@ -4,10 +4,14 @@ CREATE ROLE authenticated NOLOGIN;
 CREATE SCHEMA auth;
 CREATE SCHEMA private_checkout;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
-CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),not_after timestamptz);
+CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),not_after timestamptz,aal text NOT NULL DEFAULT 'aal1');
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$SELECT coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)$$;
-CREATE FUNCTION public.shitreed_verified_admin_role() RETURNS text LANGUAGE sql STABLE AS $$SELECT CASE WHEN auth.uid()='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' THEN 'super_admin' END$$;
+CREATE FUNCTION public.shitreed_verified_admin_role() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $
+ SELECT CASE WHEN auth.uid()='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' AND auth.jwt()->>'aal'='aal2'
+ AND EXISTS(SELECT 1 FROM auth.sessions s WHERE s.user_id=auth.uid() AND s.id::text=auth.jwt()->>'session_id' AND s.aal='aal2' AND (s.not_after IS NULL OR s.not_after>now()))
+ THEN 'super_admin' END
+$;
 CREATE TABLE public.orders(id uuid PRIMARY KEY,buyer_id uuid REFERENCES auth.users(id),store_id uuid,status text,phone text,delivered_at timestamptz);
 CREATE TABLE public.alani_delivery_jobs(order_id uuid PRIMARY KEY REFERENCES public.orders(id),store_id uuid,courier_id uuid,picked_up_at timestamptz,delivered_at timestamptz);
 CREATE TABLE public.alani_delivery_couriers(store_id uuid,courier_id uuid,enabled boolean,PRIMARY KEY(store_id,courier_id));

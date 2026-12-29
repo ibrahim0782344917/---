@@ -1,13 +1,17 @@
 name: Al-Ani courier privacy SQL QA (synthetic only)
 on:
   push:
-    branches: [work/alani-courier-contact-notices-20261201]
+    branches: [work/alani-courier-contact-notices-20261201, work/alani-integration-candidate-20261229]
     paths:
       - 'docs/ALANI_COURIER_CONTACT_NOTICES_QA.sql'
       - 'tests/alani_courier_contact_*.sql'
       - '.github/workflows/alani-courier-contact-qa.yml'
       - 'scripts/gradle_retry.sh'
       - 'scripts/test_gradle_retry.sh'
+      - 'merchant_app/lib/delivery/**'
+      - 'merchant_app/test/alani_courier_contact_test.dart'
+      - 'admin_app/lib/alani_delivery_messages_page.dart'
+      - 'docs/ALANI_ADMIN_ORDER_TRACKING_FIELDS_20261201.sql'
 permissions:
   contents: read
 jobs:
@@ -35,3 +39,25 @@ jobs:
           psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f tests/alani_courier_contact_fixture.sql
           psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f docs/ALANI_COURIER_CONTACT_NOTICES_QA.sql
           psql -X -h 127.0.0.1 -U postgres -d courierqa -v ON_ERROR_STOP=1 -f tests/alani_courier_contact_checks.sql
+
+  client-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Merchant contact privacy and GPS analysis
+        working-directory: merchant_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos lib/delivery test/alani_courier_contact_test.dart
+          flutter test test/alani_courier_contact_test.dart
+      - name: Admin message session analysis
+        working-directory: admin_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos lib/alani_delivery_messages_page.dart

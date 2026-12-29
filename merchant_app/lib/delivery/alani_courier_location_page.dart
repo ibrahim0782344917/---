@@ -19,6 +19,8 @@ class AlAniCourierLocationPage extends StatefulWidget {
 class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> with WidgetsBindingObserver {
   Timer? _timer;
   Future<void>? _pending;
+  StreamSubscription<dynamic>? _auth;
+  String? _consentActor;
   bool _sharing=false;
   bool _starting=false;
   bool _stopping=false;
@@ -26,10 +28,19 @@ class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> wit
   String _message='المشاركة متوقفة.';
   SupabaseClient get _db=>Supabase.instance.client;
   @override
-  void initState(){super.initState();WidgetsBinding.instance.addObserver(this);}
+  void initState(){
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _auth=_db.auth.onAuthStateChange.listen((_){
+      if(_starting&&_db.auth.currentUser?.id!=_consentActor)_consentActor=null;
+      if(_sharing&&_db.auth.currentUser?.id!=_actor)unawaited(_stop());
+    });
+  }
   bool get _foreground=>WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed;
   Future<void> _start() async {
     if(!AlAniCourierLocationPage.enabled || _sharing || _starting || _stopping)return;
+    _consentActor=_db.auth.currentUser?.id;
+    if(_consentActor==null)return;
     setState(()=>_starting=true);
     try{
       final consent=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
@@ -51,14 +62,14 @@ class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> wit
         if(mounted)setState(()=>_message=permission==LocationPermission.deniedForever?'اسمح بالموقع من إعدادات التطبيق.':'يلزم السماح بالموقع أثناء الاستخدام.');
         return;
       }
-      if(!mounted || !_foreground)return;
-      _actor=_db.auth.currentUser?.id;
+      if(!mounted || !_foreground||_consentActor==null||_db.auth.currentUser?.id!=_consentActor)return;
+      _actor=_consentActor;
       if(_actor==null)throw StateError('LOGIN_REQUIRED');
       setState((){_sharing=true;_message='جاري الحصول على الموقع…';});
       _tick();
       _timer=Timer.periodic(const Duration(seconds:15),(_)=>_tick());
     }catch(_){if(mounted)setState(()=>_message='تعذر تشغيل الموقع. تحقق من الصلاحية وخدمة الموقع.');}
-    finally{if(mounted)setState(()=>_starting=false);}
+    finally{_consentActor=null;if(mounted)setState(()=>_starting=false);}
   }
   void _tick(){
     if(!_sharing || !_foreground || _pending!=null || !mounted)return;
@@ -100,6 +111,7 @@ class _AlAniCourierLocationPageState extends State<AlAniCourierLocationPage> wit
   @override
   void dispose(){
     WidgetsBinding.instance.removeObserver(this);
+    _auth?.cancel();
     _timer?.cancel();
     if(_sharing)unawaited(_stop(disposing:true));
     super.dispose();

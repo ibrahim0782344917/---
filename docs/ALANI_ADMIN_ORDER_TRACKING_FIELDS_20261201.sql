@@ -1,3 +1,5 @@
+-- Reviewed candidate; do not apply during task 3. Retain existing platform-wide verified staff roles.
+BEGIN;
 CREATE OR REPLACE FUNCTION public.shitreed_admin_order_detail(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -26,3 +28,6 @@ begin
       from public.order_status_history where order_id=p_order_id) h),'[]'::jsonb));
 end;
 $function$;
+REVOKE ALL ON FUNCTION public.shitreed_admin_order_detail(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.shitreed_admin_order_detail(uuid) TO authenticated;
+COMMIT;

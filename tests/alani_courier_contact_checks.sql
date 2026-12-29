@@ -29,6 +29,12 @@ END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claims','{"session_id":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","aal":"aal2"}',false);
 SET ROLE authenticated;
+DO $ BEGIN
+ BEGIN PERFORM public.alani_admin_delivery_templates(); RAISE EXCEPTION 'MFA_BYPASS'; EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'ADMIN_PERMISSION_DENIED' THEN RAISE; END IF; END;
+END $;
+RESET ROLE;
+UPDATE auth.sessions SET aal='aal2' WHERE user_id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+SET ROLE authenticated;
 SELECT 1/CASE WHEN public.alani_admin_set_delivery_template('courier_near','قريب من عنوانك') THEN 1 ELSE 0 END AS admin_template_change;
 RESET ROLE;
 SELECT 1/CASE WHEN (SELECT count(*) FROM private_checkout.alani_delivery_template_audit)=1 THEN 1 ELSE 0 END AS audit_saved;
