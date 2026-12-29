@@ -12,6 +12,7 @@ on:
       - 'merchant_app/test/alani_courier_contact_test.dart'
       - 'admin_app/lib/alani_delivery_messages_page.dart'
       - 'docs/ALANI_ADMIN_ORDER_TRACKING_FIELDS_20261201.sql'
+      - 'docs/ALANI_TASK4_INTEGRATION_BUILD_20261229_AR.md'
 permissions:
   contents: read
 jobs:
