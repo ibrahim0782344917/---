@@ -37,7 +37,7 @@ class _AlAniCodPageState extends State<AlAniCodPage> {
     setState(() => _report = _load());
   }
 
-  String _money(dynamic amount) => (amount ?? 0).toString() + ' د.ع';
+  String _money(dynamic amount) => '${amount ?? 0} د.ع';
   String _status(dynamic status) {
     switch (status) {
       case 'unrecorded': return 'لم يُسجل التحصيل';
@@ -59,7 +59,7 @@ class _AlAniCodPageState extends State<AlAniCodPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('مبلغ الفاتورة: ' + _money(amount)),
+            Text('مبلغ الفاتورة: ${_money(amount)}'),
             const Text('هذه محاكاة في TEST فقط، ولا تنقل أموالاً.'),
             if (!widget.staff)
               TextField(
@@ -145,15 +145,14 @@ class _AlAniCodPageState extends State<AlAniCodPage> {
                     ListTile(title: const Text('مؤكد تجريبياً'),
                         trailing: Text(_money(data['confirmed_iqd']))),
                   ])),
-                  Text('عدد الطلبات: ' + (data['total_count'] ?? 0).toString() +
-                      ' • عرض آخر 100 طلب'),
+                  Text('عدد الطلبات: ${data['total_count'] ?? 0} • عرض آخر 100 طلب'),
                   if (rows.isEmpty) const Padding(padding: EdgeInsets.all(16),
                       child: Text('لا توجد طلبات مسلمة ضمن صلاحياتك.')),
                   for (final row in rows)
                     Card(child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('الطلب: ' + row['order_id'].toString()),
+                        Text('الطلب: ${row['order_id']}'),
                         Text(_money(row['total_iqd'])),
                         Text(_status(row['status'])),
                         if ((int.tryParse(row['approved_returns'].toString()) ?? 0) > 0)

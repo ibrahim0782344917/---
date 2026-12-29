@@ -6,9 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 /// Never place the phone in the task list, logs, preferences or a persistent cache.
 String? alAniIraqiContact(String raw) {
   var n = raw.trim().replaceAll(RegExp(r'[\s()\-]'), '');
-  if (n.startsWith('+964')) n = n.substring(1);
-  else if (n.startsWith('00964')) n = n.substring(2);
-  else if (n.startsWith('07')) n = '964'+n.substring(1);
+  if (n.startsWith('+964')) {
+    n = n.substring(1);
+  } else if (n.startsWith('00964')) {
+    n = n.substring(2);
+  } else if (n.startsWith('07')) {
+    n = '964${n.substring(1)}';
+  }
   return RegExp(r'^9647[0-9]{9}$').hasMatch(n) ? n : null;
 }
 
@@ -35,7 +39,7 @@ class _AlAniCourierContactState extends State<AlAniCourierContact> {
     setState(()=>_busy=true);
     try {
       final raw=await _db.rpc('alani_courier_contact',params:{'p_order_id':widget.orderId});
-      if(!_sameSession(token,orderId)) return;
+      if(!mounted || !_sameSession(token,orderId)) return;
       final number=alAniIraqiContact(raw?.toString()??'');
       if(number==null) { _notice('لا يوجد رقم تواصل صالح.'); return; }
       if(channel=='show') {
@@ -82,9 +86,13 @@ class _AlAniCourierContactState extends State<AlAniCourierContact> {
     if(ok!=true||!_sameSession(token,orderId))return;
       final result=await _db.rpc('alani_courier_notify',params:{'p_order_id':widget.orderId,'p_kind':kind});
       if(_sameSession(token,orderId)){
-        if(result=='sent')_notice('تم تسجيل التبليغ داخل التطبيق.');
-        else if(result=='duplicate')_notice('تم تسجيل هذا التبليغ سابقاً.');
-        else _notice('تعذر تأكيد التبليغ.');
+        if(result=='sent'){
+          _notice('تم تسجيل التبليغ داخل التطبيق.');
+        }else if(result=='duplicate'){
+          _notice('تم تسجيل هذا التبليغ سابقاً.');
+        }else{
+          _notice('تعذر تأكيد التبليغ.');
+        }
       }
     }catch(_){_notice('تعذر تسجيل التبليغ.');}
     finally{if(mounted)setState(()=>_busy=false);}

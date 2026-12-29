@@ -54,10 +54,10 @@ jobs:
         working-directory: merchant_app
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos lib/delivery test/alani_courier_contact_test.dart
+          flutter analyze --fatal-infos lib/delivery test/alani_courier_contact_test.dart
           flutter test test/alani_courier_contact_test.dart
       - name: Admin message session analysis
         working-directory: admin_app
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos lib/alani_delivery_messages_page.dart
+          flutter analyze --fatal-infos lib/alani_delivery_messages_page.dart

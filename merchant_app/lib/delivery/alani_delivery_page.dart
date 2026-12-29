@@ -457,10 +457,12 @@ class _AlAniCourierTasksPageState extends State<AlAniCourierTasksPage> {
         : FutureBuilder<List<Map<String, dynamic>>>(
             future: _tasks,
             builder: (context, snapshot) {
-              if (snapshot.hasError) return const Center(
-                child: Text('ما گدرنا نحمّل مهامك. تحقق من الحساب.'));
-              if (!snapshot.hasData) return const Center(
-                child: CircularProgressIndicator());
+              if (snapshot.hasError) {
+                return const Center(child: Text('ما گدرنا نحمّل مهامك. تحقق من الحساب.'));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
               final tasks = snapshot.data!;
               return RefreshIndicator(
                 onRefresh: _reload,
