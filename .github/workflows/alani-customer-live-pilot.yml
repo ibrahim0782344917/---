@@ -41,6 +41,17 @@ jobs:
               raise SystemExit('Unexpected generated application label')
           p.write_text(s.replace(old, 'android:label="العاني - شراء حقيقي (خاص)"'))
           PY
+      - name: Cache Gradle dependencies (QA only)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-alani-courierqa-customer-flutter-3.47.9-gradle-v1-${{ hashFiles('**/pubspec.lock', '**/gradle-wrapper.properties', '**/settings.gradle.kts', '**/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-alani-courierqa-customer-flutter-3.47.9-gradle-v1-
+      - name: Test bounded dependency retry
+        run: bash scripts/test_gradle_retry.sh
       - name: Analyze and test default locked client
         run: |
           flutter pub get
@@ -55,9 +66,10 @@ jobs:
           test "$result" = true
       - name: Build private live COD Android APK (debug signed)
         run: |
-          flutter build apk --debug \
+          bash scripts/gradle_retry.sh flutter build apk --debug \
             --dart-define="SUPABASE_URL=$PRODUCTION_SUPABASE_URL" \
             --dart-define="SUPABASE_PUBLISHABLE_KEY=$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ALANI_COURIER_CONTACT_ENABLED=false \
             --dart-define=ALANI_STORE_ID=25091ca2-c0da-416c-b634-81b188ee66be \
             --dart-define=ALANI_CHECKOUT_ENABLED=true \
             --dart-define=ALANI_SUPPORT_CHAT_ENABLED=true \

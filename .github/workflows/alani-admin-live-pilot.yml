@@ -51,6 +51,17 @@ jobs:
               root.insert(0, ET.Element('uses-permission', {ns+'name':'android.permission.INTERNET'}))
           t.write(p, encoding='utf-8', xml_declaration=True)
           PY
+      - name: Cache Gradle dependencies (QA only)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-alani-courierqa-admin-flutter-3.47.9-gradle-v1-${{ hashFiles('**/pubspec.lock', '**/gradle-wrapper.properties', '**/settings.gradle.kts', '**/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-alani-courierqa-admin-flutter-3.47.9-gradle-v1-
+      - name: Test bounded dependency retry
+        run: bash ../scripts/test_gradle_retry.sh
       - name: Analyze and test admin
         run: |
           flutter pub get
@@ -63,9 +74,10 @@ jobs:
           test "$result" = true
       - name: Build private production admin APK
         run: |
-          flutter build apk --debug \
+          bash ../scripts/gradle_retry.sh flutter build apk --debug \
             --dart-define="SUPABASE_URL=$PRODUCTION_SUPABASE_URL" \
             --dart-define="SUPABASE_PUBLISHABLE_KEY=$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ALANI_COURIER_CONTACT_ENABLED=false \
             --dart-define=ALANI_DELIVERY_WORKFLOW_ENABLED=true \
             --dart-define=ALANI_DELIVERY_PRODUCTION_APPROVED=true \
             --dart-define=ALANI_DELIVERY_EVIDENCE_ENABLED=true \

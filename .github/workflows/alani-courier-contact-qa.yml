@@ -6,6 +6,8 @@ on:
       - 'docs/ALANI_COURIER_CONTACT_NOTICES_QA.sql'
       - 'tests/alani_courier_contact_*.sql'
       - '.github/workflows/alani-courier-contact-qa.yml'
+      - 'scripts/gradle_retry.sh'
+      - 'scripts/test_gradle_retry.sh'
 permissions:
   contents: read
 jobs:
